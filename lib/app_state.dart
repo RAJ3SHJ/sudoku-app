@@ -56,7 +56,7 @@ class AppState extends ChangeNotifier {
   /// Creates a fresh puzzle the player has never had before.
   /// [level] is null for free play.
   Future<GameSession> startGame(Difficulty d, int? level) async {
-    final puzzle = await generatePuzzle(d, progress.playedPuzzles);
+    final puzzle = await generatePuzzle(d, progress.playedPuzzles, level: level);
     progress.playedPuzzles.add(puzzle.fingerprint);
     await store.saveProgress(progress);
 

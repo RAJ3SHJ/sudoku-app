@@ -11,7 +11,11 @@ a fresh puzzle every game, optional Google sign-in with cloud backup.
 - **Rules:** one wrong number ends the game · 2 hints per puzzle (each fills one cell) ·
   1 undo per puzzle · no time limit, best time per difficulty with a "New best time!" popup.
 - **Helpers:** pencil notes, highlighting, pause (board hidden), auto-save and resume.
-- **Puzzles:** generated on the phone, each with exactly one solution, never repeated for a player.
+- **Puzzles:** generated on the phone, never repeated for a player. Each is graded by the solving
+  techniques it needs (`lib/core/grader.dart`): Easy needs singles only; Medium adds pointing,
+  claiming and pairs; Hard adds triples, X-Wing and XY-Wing; Extremely Hard adds Swordfish,
+  XYZ-Wing and simple colouring. Every puzzle is solvable by logic, with no guessing, and gets
+  harder from the first level of a difficulty to the last.
 - **Look:** paper style with blue accents, plus dark mode.
 - **Google sign-in (optional):** players start as guests; signing in backs up progress
   to the cloud and restores it on a new phone. Includes in-app account deletion.
@@ -25,7 +29,8 @@ lib/
   app_state.dart            progress, settings, saved game, sign-in and sync
   core/
     difficulty.dart         the four tiers: level counts and clue ranges
-    sudoku_generator.dart   unique-solution generator (runs off the UI thread)
+    grader.dart             human-style logic solver that grades difficulty
+    sudoku_generator.dart   tier-exact puzzle generator (runs off the UI thread)
     game_session.dart       one game and its rules (mistake, hints, undo, notes)
     progress.dart           levels passed, best times, played puzzles, merge logic
     local_store.dart        saves everything on the phone

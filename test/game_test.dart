@@ -3,29 +3,78 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sudoku_app/core/difficulty.dart';
 import 'package:sudoku_app/core/game_session.dart';
+import 'package:sudoku_app/core/grader.dart';
 import 'package:sudoku_app/core/progress.dart';
 import 'package:sudoku_app/core/sudoku_generator.dart';
 
 void main() {
   group('Generator', () {
     for (final d in Difficulty.values) {
-      test('${d.label} puzzles have one solution and the right clue count', () {
+      test('${d.label} puzzles need exactly the ${d.label} techniques', () {
         final gen = SudokuGenerator(Random(d.index + 7));
-        final p = gen.generate(minClues: d.minClues, maxClues: d.maxClues);
-        expect(SudokuGenerator.countSolutions(List<int>.from(p.puzzle), 2), 1);
-        expect(p.clueCount, lessThanOrEqualTo(d.maxClues + 3));
-        expect(p.clueCount, greaterThanOrEqualTo(d.minClues));
-        for (var i = 0; i < 81; i++) {
-          if (p.puzzle[i] != 0) expect(p.puzzle[i], p.solution[i]);
+        for (final position in [0.0, 1.0]) {
+          final p = gen.generate(d, position: position);
+
+          // One solution, and the givens agree with it.
+          expect(SudokuGenerator.countSolutions(List<int>.from(p.puzzle), 2), 1);
+          for (var i = 0; i < 81; i++) {
+            if (p.puzzle[i] != 0) expect(p.puzzle[i], p.solution[i]);
+          }
+
+          // Solvable by logic with this tier's techniques...
+          final r = Grader.grade(p.puzzle, maxTier: d.tier);
+          expect(r.solved, isTrue);
+          expect(r.tier, d.tier);
+          expect(r.values, p.solution);
+
+          // ...but not with the tier below.
+          if (d.tier > 1) {
+            expect(Grader.grade(p.puzzle, maxTier: d.tier - 1).solved, isFalse);
+          }
         }
       });
     }
 
+    test('no technique ever removes the correct answer', () {
+      final gen = SudokuGenerator(Random(42));
+      final used = <Technique>{};
+      for (final d in Difficulty.values) {
+        for (var k = 0; k < 4; k++) {
+          final p = gen.generate(d, budget: Duration.zero);
+          Grader.grade(p.puzzle, onStep: (t, values, cands) {
+            used.add(t);
+            for (var i = 0; i < 81; i++) {
+              if (values[i] != 0) {
+                expect(values[i], p.solution[i], reason: '${t.label} placed a wrong number');
+              } else {
+                expect(cands[i] & (1 << p.solution[i]), isNot(0),
+                    reason: '${t.label} removed the correct digit');
+              }
+            }
+          });
+        }
+      }
+      expect(used, contains(Technique.hiddenSingle));
+    });
+
+    test('later levels get fewer givens', () {
+      final gen = SudokuGenerator(Random(5));
+      final first = gen.generate(Difficulty.easy, position: 0);
+      final last = gen.generate(Difficulty.easy, position: 1);
+      expect(first.clueCount, greaterThan(last.clueCount));
+    });
+
+    test('level position runs from 0 to 1, free play in the middle', () {
+      expect(Difficulty.medium.positionOf(1), 0.0);
+      expect(Difficulty.medium.positionOf(20), 1.0);
+      expect(Difficulty.extreme.positionOf(40), 1.0);
+      expect(Difficulty.hard.positionOf(null), 0.5);
+    });
+
     test('never returns a puzzle already played', () {
-      final gen = SudokuGenerator(Random(1));
-      final first = gen.generate(minClues: 38, maxClues: 42);
+      final first = SudokuGenerator(Random(1)).generate(Difficulty.easy);
       final second = SudokuGenerator(Random(1))
-          .generate(minClues: 38, maxClues: 42, usedFingerprints: {first.fingerprint});
+          .generate(Difficulty.easy, usedFingerprints: {first.fingerprint});
       expect(second.fingerprint, isNot(first.fingerprint));
     });
   });
@@ -33,7 +82,7 @@ void main() {
   group('Game rules', () {
     late GameSession s;
     setUp(() {
-      final p = SudokuGenerator(Random(3)).generate(minClues: 40, maxClues: 40);
+      final p = SudokuGenerator(Random(3)).generate(Difficulty.easy, position: 0);
       s = GameSession(
         difficulty: Difficulty.easy,
         levelNumber: 1,
