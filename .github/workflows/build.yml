@@ -35,6 +35,9 @@ jobs:
           # Firebase needs Android 7.0 (API 24) or newer.
           sed -i -E 's/minSdk\s*=\s*[^\n]+/minSdk = 24/' android/app/build.gradle.kts
           grep -n "minSdk" android/app/build.gradle.kts
+          # Name shown under the app icon.
+          sed -i 's/android:label="[^"]*"/android:label="Incredible Sudoku"/' android/app/src/main/AndroidManifest.xml
+          grep -n 'android:label' android/app/src/main/AndroidManifest.xml
 
       - name: Install packages
         run: flutter pub get
@@ -80,6 +83,7 @@ jobs:
           flutter build web --release --no-web-resources-cdn
           # Load files relative to wherever the page is hosted.
           sed -i 's#<base href="/">##' build/web/index.html
+          sed -i 's#<title>[^<]*</title>#<title>Incredible Sudoku</title>#' build/web/index.html
           ls -la build/web
 
       - name: Publish to web-build branch

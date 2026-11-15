@@ -1,4 +1,4 @@
-# Sudoku App (v1)
+# Incredible Sudoku (v1)
 
 Classic Sudoku for Android, built in Flutter. 100 levels across four difficulties,
 a fresh puzzle every game, optional Google sign-in with cloud backup.

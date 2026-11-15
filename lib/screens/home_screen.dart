@@ -41,16 +41,8 @@ class HomeScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Spacer(),
-              Text(
-                'Sudoku',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.displayMedium?.copyWith(
-                  fontFamily: AppTheme.numberFont,
-                  fontWeight: FontWeight.w600,
-                  color: context.board.givenInk,
-                ),
-              ),
-              const SizedBox(height: 8),
+              const AppTitle(),
+              const SizedBox(height: 16),
               Text(
                 state.progress.isMaster ? 'Master Sudoku Player' : 'Fresh puzzle every time',
                 textAlign: TextAlign.center,
@@ -93,6 +85,42 @@ class HomeScreen extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// "Incredible" in blue, larger, above "Sudoku" in ink (white in dark mode).
+class AppTitle extends StatelessWidget {
+  const AppTitle({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Column(
+        children: [
+          Text(
+            'Incredible',
+            style: TextStyle(
+              fontFamily: AppTheme.titleFont,
+              fontWeight: FontWeight.w900,
+              fontSize: 60,
+              height: 1.0,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+          ),
+          Text(
+            'Sudoku',
+            style: TextStyle(
+              fontFamily: AppTheme.titleFont,
+              fontWeight: FontWeight.w700,
+              fontSize: 44,
+              height: 1.1,
+              color: context.board.givenInk,
+            ),
+          ),
+        ],
       ),
     );
   }

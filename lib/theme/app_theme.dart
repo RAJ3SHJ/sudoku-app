@@ -84,6 +84,9 @@ class AppTheme {
   static const numberFont = 'AppSerif';
   static const uiFont = 'AppSans';
 
+  /// Playfair Display, used for the "Incredible Sudoku" title.
+  static const titleFont = 'AppTitle';
+
   static ThemeData light() => _build(
         brightness: Brightness.light,
         accent: _blue,
