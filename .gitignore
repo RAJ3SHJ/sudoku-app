@@ -9,3 +9,5 @@ android/app/google-services.json
 lib/firebase_options.dart
 android/key.properties
 *.jks
+__pycache__/
+*.pyc
