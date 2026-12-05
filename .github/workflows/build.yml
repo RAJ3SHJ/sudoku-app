@@ -48,8 +48,16 @@ jobs:
       - name: Run tests
         run: flutter test
 
+      # Maven Central sometimes refuses downloads for a while (HTTP 429),
+      # so wait and try again before giving up.
       - name: Build debug APK
-        run: flutter build apk --debug
+        run: |
+          for attempt in 1 2 3; do
+            flutter build apk --debug && exit 0
+            echo "Build attempt $attempt failed; retrying in $((attempt * 90)) seconds"
+            sleep $((attempt * 90))
+          done
+          exit 1
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
