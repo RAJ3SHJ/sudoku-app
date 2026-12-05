@@ -2,24 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../app_state.dart';
+import '../core/stars.dart';
 import '../theme/app_theme.dart';
-import 'difficulty_screen.dart';
+import '../widgets/star_row.dart';
 import 'game_screen.dart';
+import 'launch.dart';
 import 'settings_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
-  void _openDifficulties(BuildContext context) => Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const DifficultyScreen()),
-      );
-
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     final saved = state.savedGame;
+    final progress = state.progress;
     final theme = Theme.of(context);
+    final quiet = context.board.noteInk;
+    final next = Stars.nextAt(progress.solved);
 
     return Scaffold(
       appBar: AppBar(
@@ -42,18 +42,38 @@ class HomeScreen extends StatelessWidget {
             children: [
               const Spacer(),
               const AppTitle(),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               Text(
-                state.progress.isMaster ? 'Master Sudoku Player' : 'Fresh puzzle every time',
+                'Extreme puzzles only. Logic only. No guessing.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(color: quiet),
+              ),
+              const SizedBox(height: 32),
+              Center(child: StarRow(earned: progress.stars)),
+              const SizedBox(height: 8),
+              Text(
+                Stars.title(progress.stars),
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleMedium?.copyWith(
-                  color: state.progress.isMaster ? theme.colorScheme.primary : context.board.noteInk,
-                  fontWeight: state.progress.isMaster ? FontWeight.w700 : FontWeight.w400,
+                  color: theme.colorScheme.primary,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-              if (state.progress.isMaster) ...[
-                const SizedBox(height: 12),
-                Icon(Icons.workspace_premium, size: 56, color: theme.colorScheme.primary),
+              const SizedBox(height: 4),
+              Text(
+                next == null
+                    ? '${progress.solved} solved · every star earned'
+                    : '${progress.solved} solved · next star at $next',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: quiet),
+              ),
+              if (progress.bestTime != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  'Best time ${formatTime(progress.bestTime!)}',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: quiet),
+                ),
               ],
               const Spacer(),
               if (saved != null) ...[
@@ -62,22 +82,17 @@ class HomeScreen extends StatelessWidget {
                     context,
                     MaterialPageRoute(builder: (_) => GameScreen(session: saved)),
                   ),
-                  child: Text(
-                    'Continue · ${saved.difficulty.label}'
-                    '${saved.levelNumber != null ? ' ${saved.levelNumber}' : ''}',
-                  ),
+                  child: Text('Continue puzzle ${saved.puzzleNumber}'),
                 ),
                 const SizedBox(height: 12),
-              ],
-              if (saved == null)
-                FilledButton(
-                  onPressed: () => _openDifficulties(context),
-                  child: const Text('Play'),
-                )
-              else
                 OutlinedButton(
-                  onPressed: () => _openDifficulties(context),
-                  child: const Text('New game'),
+                  onPressed: () => launchGame(context),
+                  child: const Text('New puzzle'),
+                ),
+              ] else
+                FilledButton(
+                  onPressed: () => launchGame(context),
+                  child: const Text('Play'),
                 ),
               const SizedBox(height: 24),
               if (state.signInAvailable) const _AccountCard(),

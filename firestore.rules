@@ -11,12 +11,15 @@ service cloud.firestore {
       allow create, update: if request.auth != null
         && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(
-             ['levelsPassed', 'bestTimes', 'playedPuzzles', 'masterCelebrated', 'updatedAt'])
-        && request.resource.data.levelsPassed is map
-        && request.resource.data.bestTimes is map
+             ['solved', 'lost', 'bestTime', 'libraryPlayed', 'playedPuzzles',
+              'starsCelebrated', 'updatedAt'])
+        && request.resource.data.solved is int
+        && request.resource.data.lost is int
+        && (request.resource.data.bestTime == null || request.resource.data.bestTime is int)
+        && request.resource.data.libraryPlayed is list
         && request.resource.data.playedPuzzles is list
         && request.resource.data.playedPuzzles.size() < 20000
-        && request.resource.data.masterCelebrated is bool;
+        && request.resource.data.starsCelebrated is int;
     }
 
     match /{document=**} {

@@ -5,11 +5,12 @@ import 'package:provider/provider.dart';
 
 import '../app_state.dart';
 import '../core/game_session.dart';
+import '../core/stars.dart';
 import '../theme/app_theme.dart';
 import '../widgets/number_pad.dart';
 import '../widgets/sudoku_board.dart';
 import 'launch.dart';
-import 'master_screen.dart';
+import 'star_screen.dart';
 
 class GameScreen extends StatefulWidget {
   const GameScreen({super.key, required this.session});
@@ -133,24 +134,23 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     await Future<void>.delayed(const Duration(milliseconds: 700));
     if (!mounted) return;
 
-    final retry = await showDialog<bool>(
+    final again = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
         title: const Text('Game over'),
-        content: Text(
-          'That number was wrong. One mistake ends the game.\n\n'
-          '${s.isFreePlay ? 'Try another puzzle?' : 'Try level ${s.levelNumber} again with a fresh puzzle?'}',
+        content: const Text(
+          'That number was wrong. One mistake ends the game.\n\nTry another Extreme puzzle?',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Home')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Retry')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('New puzzle')),
         ],
       ),
     );
     if (!mounted) return;
-    if (retry == true) {
-      await launchGame(context, s.difficulty, s.levelNumber, replace: true);
+    if (again == true) {
+      await launchGame(context, replace: true);
     } else {
       Navigator.of(context).popUntil((r) => r.isFirst);
     }
@@ -161,40 +161,33 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     final outcome = await app.gameWon(s);
     if (!mounted) return;
 
-    if (outcome.becameMaster) {
+    final newStars = outcome.newStars;
+    if (newStars != null) {
       await Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => const MasterScreen()),
+        MaterialPageRoute<void>(builder: (_) => StarScreen(stars: newStars)),
       );
       return;
     }
 
-    final progress = app.progress;
-    final nextLevel = progress.currentLevel(s.difficulty);
-    final nextDifficulty = outcome.tierCompleted && s.difficulty.index < 3
-        ? s.difficulty.index + 1
-        : null;
-
+    final next = Stars.nextAt(outcome.solved);
     final action = await showModalBottomSheet<String>(
       context: context,
       isDismissible: false,
       enableDrag: false,
       builder: (ctx) => _WinSheet(
-        title: s.isFreePlay ? 'Solved!' : 'Level ${s.levelNumber} complete',
+        title: 'Solved!',
         seconds: outcome.seconds,
         newBest: outcome.newBest,
-        bestTime: progress.bestTimes[s.difficulty],
-        unlockedMessage: nextDifficulty == null
-            ? null
-            : '${s.difficulty.label} completed. New difficulty unlocked!',
-        primaryLabel: s.isFreePlay
-            ? 'New puzzle'
-            : (nextLevel != null ? 'Next level' : null),
+        bestTime: app.progress.bestTime,
+        progressLine: next == null
+            ? '${outcome.solved} Extreme puzzles solved'
+            : '${outcome.solved} solved · ${next - outcome.solved} to your next star',
       ),
     );
     if (!mounted) return;
 
     if (action == 'next') {
-      await launchGame(context, s.difficulty, s.isFreePlay ? null : nextLevel, replace: true);
+      await launchGame(context, replace: true);
     } else {
       Navigator.of(context).popUntil((r) => r.isFirst);
     }
@@ -205,9 +198,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final board = context.board;
-    final title = s.isFreePlay
-        ? '${s.difficulty.label} · Free play'
-        : '${s.difficulty.label} · Level ${s.levelNumber}';
+    final title = 'Extreme · Puzzle ${s.puzzleNumber}';
     final playing = s.status == GameStatus.playing;
 
     return Scaffold(
@@ -312,16 +303,14 @@ class _WinSheet extends StatelessWidget {
     required this.seconds,
     required this.newBest,
     required this.bestTime,
-    required this.unlockedMessage,
-    required this.primaryLabel,
+    required this.progressLine,
   });
 
   final String title;
   final int seconds;
   final bool newBest;
   final int? bestTime;
-  final String? unlockedMessage;
-  final String? primaryLabel;
+  final String progressLine;
 
   @override
   Widget build(BuildContext context) {
@@ -349,15 +338,11 @@ class _WinSheet extends StatelessWidget {
               )
             else if (bestTime != null)
               Text('Best time ${formatTime(bestTime!)}', style: TextStyle(color: context.board.noteInk)),
-            if (unlockedMessage != null) ...[
-              const SizedBox(height: 12),
-              Text(unlockedMessage!, textAlign: TextAlign.center, style: TextStyle(color: blue, fontWeight: FontWeight.w600)),
-            ],
+            const SizedBox(height: 12),
+            Text(progressLine, textAlign: TextAlign.center, style: TextStyle(color: blue, fontWeight: FontWeight.w600)),
             const SizedBox(height: 24),
-            if (primaryLabel != null) ...[
-              FilledButton(onPressed: () => Navigator.pop(context, 'next'), child: Text(primaryLabel!)),
-              const SizedBox(height: 8),
-            ],
+            FilledButton(onPressed: () => Navigator.pop(context, 'next'), child: const Text('Next puzzle')),
+            const SizedBox(height: 8),
             OutlinedButton(onPressed: () => Navigator.pop(context, 'home'), child: const Text('Home')),
           ],
         ),

@@ -1,13 +1,15 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
-import 'core/difficulty.dart';
 import 'core/game_session.dart';
 import 'core/local_store.dart';
 import 'core/progress.dart';
-import 'core/sudoku_generator.dart';
+import 'core/puzzle_library.dart';
+import 'core/stars.dart';
+import 'core/sudoku_generator.dart' show GeneratedPuzzle;
 import 'services/auth_service.dart';
 import 'services/cloud_sync.dart';
 
@@ -16,22 +18,25 @@ class WinOutcome {
   WinOutcome({
     required this.seconds,
     required this.newBest,
-    required this.levelPassed,
-    required this.becameMaster,
-    required this.tierCompleted,
+    required this.solved,
+    required this.newStars,
   });
 
   final int seconds;
   final bool newBest;
-  final bool levelPassed;
-  final bool becameMaster;
-  final bool tierCompleted;
+
+  /// Total puzzles solved, including this one.
+  final int solved;
+
+  /// The star count just reached, or null if no new star was earned.
+  final int? newStars;
 }
 
 /// App-wide state: progress, settings, the saved game and the signed-in user.
 class AppState extends ChangeNotifier {
-  AppState({required this.store, required this.auth, CloudSync? cloud})
-      : _cloud = auth.available ? (cloud ?? CloudSync()) : null {
+  AppState({required this.store, required this.auth, CloudSync? cloud, Random? random})
+      : _cloud = auth.available ? (cloud ?? CloudSync()) : null,
+        _rng = random ?? Random() {
     progress = store.loadProgress();
     themeMode = store.loadThemeMode();
     savedGame = store.loadSavedGame();
@@ -41,7 +46,9 @@ class AppState extends ChangeNotifier {
   final LocalStore store;
   final AuthService auth;
   final CloudSync? _cloud;
+  final Random _rng;
   StreamSubscription<User?>? _authSub;
+  PuzzleLibrary? _library;
 
   late Progress progress;
   late ThemeMode themeMode;
@@ -53,18 +60,27 @@ class AppState extends ChangeNotifier {
 
   // ---------- Games ----------
 
-  /// Creates a fresh puzzle the player has never had before.
-  /// [level] is null for free play.
-  Future<GameSession> startGame(Difficulty d, int? level) async {
-    final puzzle = await generatePuzzle(d, progress.playedPuzzles, level: level);
-    progress.playedPuzzles.add(puzzle.fingerprint);
+  /// Gives the player a new Extreme puzzle from the built-in library, in a
+  /// fresh disguise they have never seen.
+  Future<GameSession> startGame() async {
+    final library = _library ??= await PuzzleLibrary.load();
+    final base = library.pick(progress.solved, progress.libraryPlayed, _rng);
+
+    var shown = PuzzleLibrary.disguised(base, _rng);
+    for (var k = 0; k < 10; k++) {
+      if (!progress.playedPuzzles.contains(GeneratedPuzzle.fingerprintOf(shown.puzzle))) break;
+      shown = PuzzleLibrary.disguised(base, _rng);
+    }
+
+    progress.libraryPlayed.add(base.index);
+    if (progress.libraryPlayed.length >= library.length) progress.libraryPlayed.clear();
+    progress.playedPuzzles.add(GeneratedPuzzle.fingerprintOf(shown.puzzle));
     await store.saveProgress(progress);
 
     final session = GameSession(
-      difficulty: d,
-      levelNumber: level,
-      puzzle: puzzle.puzzle,
-      solution: puzzle.solution,
+      puzzleNumber: progress.played + 1,
+      puzzle: shown.puzzle,
+      solution: shown.solution,
     );
     await saveGame(session);
     return session;
@@ -78,34 +94,34 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> gameLost() async {
+    progress.recordLoss();
     savedGame = null;
     await store.clearSavedGame();
+    await store.saveProgress(progress);
     notifyListeners();
+    unawaited(_pushToCloud());
   }
 
   Future<WinOutcome> gameWon(GameSession s) async {
-    final wasMaster = progress.isMaster;
-    final wasCompleted = progress.isCompleted(s.difficulty);
-    final levelBefore = progress.currentLevel(s.difficulty);
-
-    final newBest = progress.recordWin(s.difficulty, s.levelNumber, s.elapsedSeconds);
+    final starsBefore = progress.stars;
+    final newBest = progress.recordWin(s.elapsedSeconds);
     savedGame = null;
     await store.clearSavedGame();
     await store.saveProgress(progress);
     notifyListeners();
     unawaited(_pushToCloud());
 
+    final starsNow = progress.stars;
     return WinOutcome(
       seconds: s.elapsedSeconds,
       newBest: newBest,
-      levelPassed: s.levelNumber != null && s.levelNumber == levelBefore,
-      becameMaster: !wasMaster && progress.isMaster,
-      tierCompleted: !wasCompleted && progress.isCompleted(s.difficulty),
+      solved: progress.solved,
+      newStars: starsNow > starsBefore && starsNow > progress.starsCelebrated ? starsNow : null,
     );
   }
 
-  Future<void> markMasterCelebrated() async {
-    progress.masterCelebrated = true;
+  Future<void> markStarsCelebrated(int stars) async {
+    progress.starsCelebrated = stars.clamp(0, Stars.max);
     await store.saveProgress(progress);
     unawaited(_pushToCloud());
   }
@@ -148,7 +164,7 @@ class AppState extends ChangeNotifier {
   }
 
   /// Merges cloud progress with this phone's, then saves the result in both
-  /// places. Keeps the furthest level and the fastest times from either.
+  /// places. Keeps the higher counts and the fastest time from either.
   Future<void> _syncDown(String uid) async {
     final cloud = _cloud;
     if (cloud == null) return;

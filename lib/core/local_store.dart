@@ -16,8 +16,8 @@ class LocalStore {
 
   final SharedPreferences _prefs;
 
-  static const _progressKey = 'progress_v1';
-  static const _savedGameKey = 'saved_game_v1';
+  static const _progressKey = 'progress_v2';
+  static const _savedGameKey = 'saved_game_v2';
   static const _themeKey = 'theme_mode';
 
   Progress loadProgress() {

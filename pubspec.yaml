@@ -1,5 +1,5 @@
 name: sudoku_app
-description: Classic Sudoku with 100 levels across four difficulties.
+description: Incredible Sudoku. Extreme puzzles only, solvable by logic alone.
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -23,6 +23,10 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  # Verified Extreme puzzles, mined in advance by tools/miner.
+  assets:
+    - assets/puzzles/extreme.txt
 
   # Bundled so the app never has to download fonts (works offline and on web).
   fonts:

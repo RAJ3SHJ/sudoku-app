@@ -5,6 +5,7 @@ import 'package:sudoku_app/core/difficulty.dart';
 import 'package:sudoku_app/core/game_session.dart';
 import 'package:sudoku_app/core/grader.dart';
 import 'package:sudoku_app/core/progress.dart';
+import 'package:sudoku_app/core/stars.dart';
 import 'package:sudoku_app/core/sudoku_generator.dart';
 
 void main() {
@@ -84,8 +85,7 @@ void main() {
     setUp(() {
       final p = SudokuGenerator(Random(3)).generate(Difficulty.easy, position: 0);
       s = GameSession(
-        difficulty: Difficulty.easy,
-        levelNumber: 1,
+        puzzleNumber: 1,
         puzzle: p.puzzle,
         solution: p.solution,
       );
@@ -136,36 +136,63 @@ void main() {
     });
   });
 
-  group('Progression', () {
-    test('tiers unlock in order: 20, 20, 20, then 40 to Master', () {
-      final p = Progress();
-      expect(p.isUnlocked(Difficulty.medium), isFalse);
-      for (var l = 1; l <= 20; l++) {
-        p.recordWin(Difficulty.easy, l, 100);
-      }
-      expect(p.isUnlocked(Difficulty.medium), isTrue);
-      expect(p.isUnlocked(Difficulty.hard), isFalse);
-
-      p.levelsPassed[Difficulty.medium] = 20;
-      p.levelsPassed[Difficulty.hard] = 20;
-      for (var l = 1; l <= 40; l++) {
-        p.recordWin(Difficulty.extreme, l, 300);
-      }
-      expect(p.isMaster, isTrue);
+  group('Stars and progress', () {
+    test('stars come at 50, 200, 500, 1000 and 2000 solved', () {
+      expect(Stars.earned(0), 0);
+      expect(Stars.earned(49), 0);
+      expect(Stars.earned(50), 1);
+      expect(Stars.earned(199), 1);
+      expect(Stars.earned(200), 2);
+      expect(Stars.earned(500), 3);
+      expect(Stars.earned(1000), 4);
+      expect(Stars.earned(2000), 5);
+      expect(Stars.earned(5000), 5);
+      expect(Stars.nextAt(10), 50);
+      expect(Stars.nextAt(50), 200);
+      expect(Stars.nextAt(2000), isNull);
     });
 
-    test('replaying a passed level does not skip ahead', () {
-      final p = Progress()..levelsPassed[Difficulty.easy] = 5;
-      p.recordWin(Difficulty.easy, 2, 100);
-      expect(p.passed(Difficulty.easy), 5);
+    test('wins count toward stars, losses do not', () {
+      final p = Progress();
+      for (var k = 0; k < 49; k++) {
+        p.recordWin(300);
+      }
+      p.recordLoss();
+      expect(p.stars, 0);
+      p.recordWin(300);
+      expect(p.solved, 50);
+      expect(p.stars, 1);
+      expect(p.played, 51);
     });
 
     test('best time keeps the fastest', () {
       final p = Progress();
-      expect(p.recordWin(Difficulty.easy, null, 200), isTrue);
-      expect(p.recordWin(Difficulty.easy, null, 250), isFalse);
-      expect(p.recordWin(Difficulty.easy, null, 150), isTrue);
-      expect(p.bestTimes[Difficulty.easy], 150);
+      expect(p.recordWin(900), isTrue);
+      expect(p.recordWin(1000), isFalse);
+      expect(p.recordWin(600), isTrue);
+      expect(p.bestTime, 600);
+    });
+
+    test('merging two phones keeps the higher counts and the faster time', () {
+      final a = Progress(solved: 60, bestTime: 700, libraryPlayed: {1, 2});
+      final b = Progress(solved: 40, lost: 9, bestTime: 500, libraryPlayed: {3});
+      a.mergeFrom(b);
+      expect(a.solved, 60);
+      expect(a.lost, 9);
+      expect(a.bestTime, 500);
+      expect(a.libraryPlayed, {1, 2, 3});
+    });
+
+    test('progress survives saving and loading', () {
+      final p = Progress(solved: 7, lost: 2, bestTime: 812, starsCelebrated: 0)
+        ..libraryPlayed.add(5)
+        ..playedPuzzles.add('abc');
+      final q = Progress.fromJson(Map<String, dynamic>.from(p.toJson()));
+      expect(q.solved, 7);
+      expect(q.lost, 2);
+      expect(q.bestTime, 812);
+      expect(q.libraryPlayed, {5});
+      expect(q.playedPuzzles, {'abc'});
     });
   });
 }

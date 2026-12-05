@@ -2,17 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../app_state.dart';
-import '../core/difficulty.dart';
 import 'game_screen.dart';
 
-/// Generates a fresh puzzle and opens it. [level] is null for free play.
-/// Asks first if starting would discard an unfinished game.
-Future<void> launchGame(
-  BuildContext context,
-  Difficulty difficulty,
-  int? level, {
-  bool replace = false,
-}) async {
+/// Opens a new Extreme puzzle. Asks first if starting would give up an
+/// unfinished game, which then counts as a loss.
+Future<void> launchGame(BuildContext context, {bool replace = false}) async {
   final state = context.read<AppState>();
 
   if (state.savedGame != null && !replace) {
@@ -20,7 +14,7 @@ Future<void> launchGame(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Start a new game?'),
-        content: const Text('Your unfinished game will be discarded.'),
+        content: const Text('Your unfinished puzzle will count as a loss.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Start new')),
@@ -28,6 +22,8 @@ Future<void> launchGame(
       ),
     );
     if (ok != true || !context.mounted) return;
+    await state.gameLost();
+    if (!context.mounted) return;
   }
 
   final navigator = Navigator.of(context);
@@ -40,7 +36,7 @@ Future<void> launchGame(
     ),
   );
 
-  final session = await state.startGame(difficulty, level);
+  final session = await state.startGame();
   navigator.pop(); // close the loading spinner
 
   final route = MaterialPageRoute<void>(builder: (_) => GameScreen(session: session));

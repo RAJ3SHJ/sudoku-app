@@ -1,5 +1,3 @@
-import 'difficulty.dart';
-
 enum GameStatus { playing, won, lost }
 
 enum EntryResult { ignored, correct, wrong, completed }
@@ -35,8 +33,7 @@ class _Move {
 /// - 1 undo per puzzle; it takes back a correct number placement.
 class GameSession {
   GameSession({
-    required this.difficulty,
-    required this.levelNumber,
+    required this.puzzleNumber,
     required this.puzzle,
     required this.solution,
     List<int>? values,
@@ -55,10 +52,8 @@ class GameSession {
   static const maxHints = 2;
   static const maxUndos = 1;
 
-  final Difficulty difficulty;
-
-  /// Level being played, or null for free play.
-  final int? levelNumber;
+  /// Which puzzle this is for the player (1 = their first), for display.
+  final int puzzleNumber;
   final List<int> puzzle;
   final List<int> solution;
   final List<int> values;
@@ -73,7 +68,6 @@ class GameSession {
   int? wrongValue;
   final List<_Move> _history;
 
-  bool get isFreePlay => levelNumber == null;
   bool get canUndo => status == GameStatus.playing && undosLeft > 0 && _history.isNotEmpty;
   bool get canHint => status == GameStatus.playing && hintsLeft > 0;
 
@@ -184,8 +178,7 @@ class GameSession {
   }
 
   Map<String, Object?> toJson() => {
-        'difficulty': difficulty.name,
-        'level': levelNumber,
+        'number': puzzleNumber,
         'puzzle': puzzle,
         'solution': solution,
         'values': values,
@@ -197,8 +190,7 @@ class GameSession {
       };
 
   static GameSession fromJson(Map<String, dynamic> j) => GameSession(
-        difficulty: Difficulty.fromName(j['difficulty'] as String),
-        levelNumber: j['level'] as int?,
+        puzzleNumber: (j['number'] as num?)?.toInt() ?? 1,
         puzzle: List<int>.from(j['puzzle'] as List),
         solution: List<int>.from(j['solution'] as List),
         values: List<int>.from(j['values'] as List),

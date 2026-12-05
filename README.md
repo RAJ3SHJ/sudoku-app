@@ -5,17 +5,18 @@ a fresh puzzle every game, optional Google sign-in with cloud backup.
 
 ## What's in v1
 
-- **Difficulties:** Easy (20 levels), Medium (20), Hard (20), Extremely Hard (40).
-  Each unlocks after every level of the one before is passed.
-- **Master Sudoku Player** badge after Extremely Hard level 40, then free play on any difficulty.
+- **Extreme only.** No easy levels. Every puzzle comes from a built-in library of
+  verified Extreme puzzles (`assets/puzzles/extreme.txt`), mined in advance by
+  `tools/miner`: one solution each, solvable by logic alone, and needing Extreme
+  techniques such as alternating inference chains or finned fish.
+- **Never the same twice.** Each library puzzle is shown in a random disguise
+  (digits relabelled, rows, columns, bands and stacks shuffled), so it looks new
+  but is exactly as hard. Players move gently up the library as they solve more.
+- **Stars, not levels:** 1 star at 50 puzzles solved, 2 at 200, 3 at 500,
+  4 at 1,000, 5 at 2,000.
 - **Rules:** one wrong number ends the game · 2 hints per puzzle (each fills one cell) ·
-  1 undo per puzzle · no time limit, best time per difficulty with a "New best time!" popup.
+  1 undo per puzzle · no time limit, best time with a "New best time!" popup.
 - **Helpers:** pencil notes, highlighting, pause (board hidden), auto-save and resume.
-- **Puzzles:** generated on the phone, never repeated for a player. Each is graded by the solving
-  techniques it needs (`lib/core/grader.dart`): Easy needs singles only; Medium adds pointing,
-  claiming and pairs; Hard adds triples, X-Wing and XY-Wing; Extremely Hard adds Swordfish,
-  XYZ-Wing and simple colouring. Every puzzle is solvable by logic, with no guessing, and gets
-  harder from the first level of a difficulty to the last.
 - **Look:** paper style with blue accents, plus dark mode.
 - **Google sign-in (optional):** players start as guests; signing in backs up progress
   to the cloud and restores it on a new phone. Includes in-app account deletion.
