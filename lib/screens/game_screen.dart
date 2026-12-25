@@ -144,7 +144,11 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Home')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('New puzzle')),
+          FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('New puzzle'),
+          ),
         ],
       ),
     );
@@ -285,10 +289,20 @@ class _PausedOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    // A solid card, so "Paused" never sits on the grid lines.
+    final theme = Theme.of(context);
+    return Container(
+      width: 240,
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 16, offset: Offset(0, 4))],
+      ),
+      child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('Paused', style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: context.board.givenInk)),
+        Text('Paused', style: theme.textTheme.headlineSmall?.copyWith(color: context.board.givenInk)),
         const SizedBox(height: 16),
         SizedBox(
           width: 180,
@@ -300,6 +314,7 @@ class _PausedOverlay extends StatelessWidget {
           child: const Text('Quit to home'),
         ),
       ],
+      ),
     );
   }
 }
