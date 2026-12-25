@@ -198,7 +198,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final board = context.board;
-    final title = 'Extreme · Puzzle ${s.puzzleNumber}';
+    final title = 'Puzzle ${s.puzzleNumber}';
     final playing = s.status == GameStatus.playing;
 
     return Scaffold(
@@ -223,17 +223,24 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Hints ${s.hintsLeft}', style: TextStyle(color: board.noteInk)),
-                    Text(
-                      formatTime(s.elapsedSeconds),
-                      style: TextStyle(
-                        fontFamily: AppTheme.numberFont,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w600,
-                        color: board.givenInk,
+                    Expanded(
+                      child: Text(
+                        'Mistakes ${s.status == GameStatus.lost ? 1 : 0}/1',
+                        style: TextStyle(fontSize: 15, color: board.noteInk),
                       ),
                     ),
-                    Text('Undo ${s.undosLeft}', style: TextStyle(color: board.noteInk)),
+                    Text('Extreme', style: TextStyle(fontSize: 15, color: board.noteInk)),
+                    Expanded(
+                      child: Text(
+                        formatTime(s.elapsedSeconds),
+                        textAlign: TextAlign.end,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                          color: board.noteInk,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -255,7 +262,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                 notesMode: _notesMode,
                 undosLeft: s.undosLeft,
                 hintsLeft: s.hintsLeft,
-                completedNumbers: {for (var n = 1; n <= 9; n++) if (s.countOf(n) >= 9) n},
+                remaining: [0, for (var n = 1; n <= 9; n++) 9 - s.countOf(n)],
                 onNumber: _onNumber,
                 onUndo: s.canUndo ? _onUndo : null,
                 onErase: _onErase,

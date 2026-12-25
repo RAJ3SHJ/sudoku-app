@@ -80,7 +80,7 @@ class _BoardPainter extends CustomPainter {
     final cell = size.width / 9;
     final rect = Offset.zero & size;
     canvas.drawRRect(
-      RRect.fromRectAndRadius(rect, const Radius.circular(6)),
+      RRect.fromRectAndRadius(rect, const Radius.circular(2)),
       Paint()..color = colors.paper,
     );
 
@@ -126,7 +126,7 @@ class _BoardPainter extends CustomPainter {
       canvas.drawLine(Offset(0, o), Offset(size.width, o), p);
     }
     canvas.drawRRect(
-      RRect.fromRectAndRadius((Offset.zero & size).deflate(1), const Radius.circular(6)),
+      RRect.fromRectAndRadius((Offset.zero & size).deflate(1), const Radius.circular(2)),
       Paint()
         ..color = colors.thickLine
         ..style = PaintingStyle.stroke
@@ -140,7 +140,7 @@ class _BoardPainter extends CustomPainter {
       final origin = Offset(c * cell, r * cell);
 
       if (i == session.wrongCell && session.wrongValue != null) {
-        _drawCentered(canvas, '${session.wrongValue}', origin, cell, colors.error, FontWeight.w600);
+        _drawCentered(canvas, '${session.wrongValue}', origin, cell, colors.error, FontWeight.w400);
         continue;
       }
 
@@ -153,7 +153,7 @@ class _BoardPainter extends CustomPainter {
           origin,
           cell,
           given ? colors.givenInk : colors.playerInk,
-          given ? FontWeight.w700 : FontWeight.w500,
+          FontWeight.w400,
         );
       } else if (session.notes[i] != 0) {
         final sub = cell / 3;
@@ -166,7 +166,7 @@ class _BoardPainter extends CustomPainter {
             origin + Offset(nc * sub, nr * sub),
             sub,
             colors.noteInk,
-            FontWeight.w500,
+            FontWeight.w400,
           );
         }
       }
@@ -179,7 +179,7 @@ class _BoardPainter extends CustomPainter {
         text: text,
         style: TextStyle(
           fontFamily: AppTheme.numberFont,
-          fontSize: box * 0.62,
+          fontSize: box * 0.6,
           fontWeight: weight,
           color: color,
           height: 1,

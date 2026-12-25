@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 /// Colours used on the board, kept separate so light and dark mode each get
-/// a matching set. Paper style with blue accents.
+/// a matching set. White and light ash with blue accents.
 @immutable
 class BoardColors extends ThemeExtension<BoardColors> {
   const BoardColors({
@@ -28,29 +28,31 @@ class BoardColors extends ThemeExtension<BoardColors> {
   final Color sameNumber;
   final Color error;
 
+  // White board on a light ash page, blue for the player's numbers and
+  // the selection, soft ash for the selected cell's row, column and box.
   static const light = BoardColors(
-    paper: Color(0xFFFFFDF6),
-    thinLine: Color(0xFFCFC8B8),
-    thickLine: Color(0xFF4A4637),
-    givenInk: Color(0xFF26241F),
-    playerInk: Color(0xFF1E5BB8),
-    noteInk: Color(0xFF6B6658),
-    selected: Color(0xFFCFE0F7),
-    peer: Color(0xFFEDF1F6),
-    sameNumber: Color(0xFFB9D0F2),
-    error: Color(0xFFC62828),
+    paper: Color(0xFFFFFFFF),
+    thinLine: Color(0xFFD5D9E0),
+    thickLine: Color(0xFF4A4F59),
+    givenInk: Color(0xFF2B2F36),
+    playerInk: Color(0xFF2E62D9),
+    noteInk: Color(0xFF8A919C),
+    selected: Color(0xFF8CB3FA),
+    peer: Color(0xFFE9ECF1),
+    sameNumber: Color(0xFFADC9FB),
+    error: Color(0xFFD93025),
   );
 
   static const dark = BoardColors(
-    paper: Color(0xFF1C2028),
-    thinLine: Color(0xFF353B47),
-    thickLine: Color(0xFF8C94A3),
-    givenInk: Color(0xFFE8E6E1),
-    playerInk: Color(0xFF7AB0FF),
-    noteInk: Color(0xFF9AA1AE),
-    selected: Color(0xFF26446F),
-    peer: Color(0xFF232935),
-    sameNumber: Color(0xFF2F5288),
+    paper: Color(0xFF1B1E24),
+    thinLine: Color(0xFF2E333C),
+    thickLine: Color(0xFF9098A6),
+    givenInk: Color(0xFFE6E8EC),
+    playerInk: Color(0xFF8AB4FF),
+    noteInk: Color(0xFF8C94A1),
+    selected: Color(0xFF2C4F8F),
+    peer: Color(0xFF242830),
+    sameNumber: Color(0xFF27457C),
     error: Color(0xFFFF6B6B),
   );
 
@@ -80,8 +82,8 @@ class AppTheme {
   static const _blue = Color(0xFF1E5BB8);
   static const _blueDark = Color(0xFF7AB0FF);
 
-  /// Serif type gives the board a printed-puzzle-book feel.
-  static const numberFont = 'AppSerif';
+  /// Roboto, a clean thin sans, for the board, number pad and all UI text.
+  static const numberFont = 'AppSans';
   static const uiFont = 'AppSans';
 
   /// Playfair Display, used for the "Incredible Sudoku" title.
@@ -90,16 +92,16 @@ class AppTheme {
   static ThemeData light() => _build(
         brightness: Brightness.light,
         accent: _blue,
-        background: const Color(0xFFF5F0E3),
-        surface: const Color(0xFFFFFDF6),
+        background: const Color(0xFFF4F5F8),
+        surface: const Color(0xFFFFFFFF),
         board: BoardColors.light,
       );
 
   static ThemeData dark() => _build(
         brightness: Brightness.dark,
         accent: _blueDark,
-        background: const Color(0xFF14171D),
-        surface: const Color(0xFF1C2028),
+        background: const Color(0xFF121418),
+        surface: const Color(0xFF1B1E24),
         board: BoardColors.dark,
       );
 
