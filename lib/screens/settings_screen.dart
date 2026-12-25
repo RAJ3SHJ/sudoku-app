@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../app_state.dart';
+import '../theme/app_theme.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -15,17 +16,21 @@ class SettingsScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
         children: [
-          const _Header('Appearance'),
-          RadioGroup<ThemeMode>(
-            groupValue: state.themeMode,
-            onChanged: (m) {
-              if (m != null) state.setThemeMode(m);
-            },
-            child: const Column(
+          const _Header('Theme'),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: Row(
               children: [
-                RadioListTile(value: ThemeMode.system, title: Text('Match phone setting')),
-                RadioListTile(value: ThemeMode.light, title: Text('Light (paper)')),
-                RadioListTile(value: ThemeMode.dark, title: Text('Dark')),
+                for (final t in AppThemeChoice.values) ...[
+                  if (t != AppThemeChoice.values.first) const SizedBox(width: 12),
+                  Expanded(
+                    child: _ThemeCard(
+                      choice: t,
+                      selected: state.theme == t,
+                      onTap: () => state.setTheme(t),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -112,4 +117,101 @@ class _Header extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// A small sample of the board in one theme: a given number, the cream or
+/// ash highlight, and the selected cell.
+class _ThemeCard extends StatelessWidget {
+  const _ThemeCard({required this.choice, required this.selected, required this.onTap});
+
+  final AppThemeChoice choice;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = AppTheme.of(choice).extension<BoardColors>()!;
+    final accent = Theme.of(context).colorScheme.primary;
+
+    // 3 x 3 sample: (fill, number, isGiven)
+    final cells = <(Color, String, bool)>[
+      (b.givenFill, '6', true),
+      (b.paper, '', false),
+      (b.paper, '4', false),
+      (b.peer, '', false),
+      (b.selected, '', false),
+      (b.peerGiven, '7', true),
+      (b.paper, '', false),
+      (b.givenFill, '2', true),
+      (b.paper, '', false),
+    ];
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '${choice.label} theme',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: selected ? accent : Theme.of(context).dividerColor,
+              width: selected ? 2.5 : 1,
+            ),
+          ),
+          child: Column(
+            children: [
+              AspectRatio(
+                aspectRatio: 1,
+                child: Container(
+                  decoration: BoxDecoration(
+                    border: Border.all(color: b.outerLine, width: b.outerWidth / 2 + 1),
+                  ),
+                  child: GridView.count(
+                    crossAxisCount: 3,
+                    physics: const NeverScrollableScrollPhysics(),
+                    children: [
+                      for (final (fill, n, given) in cells)
+                        Container(
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: fill,
+                            border: Border.all(color: b.thinLine, width: 0.5),
+                          ),
+                          child: Text(
+                            n,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: b.givenWeight,
+                              color: given ? b.givenInk : b.playerInk,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (selected) ...[
+                    Icon(Icons.check_circle, size: 16, color: accent),
+                    const SizedBox(width: 4),
+                  ],
+                  Text(
+                    choice.label,
+                    style: TextStyle(fontWeight: selected ? FontWeight.w700 : FontWeight.w400),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

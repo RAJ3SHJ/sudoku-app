@@ -1,8 +1,8 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../theme/app_theme.dart';
 import 'game_session.dart';
 import 'progress.dart';
 
@@ -48,13 +48,14 @@ class LocalStore {
 
   Future<void> clearSavedGame() => _prefs.remove(_savedGameKey);
 
-  ThemeMode loadThemeMode() => switch (_prefs.getString(_themeKey)) {
-        'light' => ThemeMode.light,
-        'dark' => ThemeMode.dark,
-        _ => ThemeMode.system,
-      };
+  /// The chosen theme. Players who had picked the old dark mode get Black.
+  AppThemeChoice loadTheme() {
+    final saved = _prefs.getString(_themeKey);
+    if (saved == 'dark') return AppThemeChoice.black;
+    return AppThemeChoice.fromName(saved);
+  }
 
-  Future<void> saveThemeMode(ThemeMode m) => _prefs.setString(_themeKey, m.name);
+  Future<void> saveTheme(AppThemeChoice t) => _prefs.setString(_themeKey, t.name);
 
   /// Wipes everything, used when a player deletes their account.
   Future<void> clearAll() async {

@@ -48,13 +48,11 @@ class SudokuApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final themeMode = context.select<AppState, ThemeMode>((s) => s.themeMode);
+    final theme = context.select<AppState, AppThemeChoice>((s) => s.theme);
     return MaterialApp(
       title: 'Incredible Sudoku',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
-      themeMode: themeMode,
+      theme: AppTheme.of(theme),
       home: const HomeScreen(),
     );
   }

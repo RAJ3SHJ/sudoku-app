@@ -95,6 +95,7 @@ class _BoardPainter extends CustomPainter {
     final peers = sel == null ? const <int>{} : GameSession.peersOf(sel).toSet();
 
     for (var i = 0; i < 81; i++) {
+      final given = session.isGiven(i);
       Color? fill;
       if (i == session.wrongCell) {
         fill = colors.error.withValues(alpha: 0.18);
@@ -103,7 +104,9 @@ class _BoardPainter extends CustomPainter {
       } else if (selValue != 0 && session.values[i] == selValue) {
         fill = colors.sameNumber;
       } else if (peers.contains(i)) {
-        fill = colors.peer;
+        fill = given ? colors.peerGiven : colors.peer;
+      } else if (given && colors.givenFill != colors.paper) {
+        fill = colors.givenFill;
       }
       if (fill == null) continue;
       final r = i ~/ 9, c = i % 9;
@@ -117,7 +120,7 @@ class _BoardPainter extends CustomPainter {
       ..strokeWidth = 1;
     final thick = Paint()
       ..color = colors.thickLine
-      ..strokeWidth = 2;
+      ..strokeWidth = colors.thickWidth;
 
     for (var k = 1; k < 9; k++) {
       final p = k % 3 == 0 ? thick : thin;
@@ -125,12 +128,12 @@ class _BoardPainter extends CustomPainter {
       canvas.drawLine(Offset(o, 0), Offset(o, size.height), p);
       canvas.drawLine(Offset(0, o), Offset(size.width, o), p);
     }
-    canvas.drawRRect(
-      RRect.fromRectAndRadius((Offset.zero & size).deflate(1), const Radius.circular(2)),
+    canvas.drawRect(
+      (Offset.zero & size).deflate(colors.outerWidth / 2),
       Paint()
-        ..color = colors.thickLine
+        ..color = colors.outerLine
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
+        ..strokeWidth = colors.outerWidth,
     );
   }
 
@@ -140,7 +143,7 @@ class _BoardPainter extends CustomPainter {
       final origin = Offset(c * cell, r * cell);
 
       if (i == session.wrongCell && session.wrongValue != null) {
-        _drawCentered(canvas, '${session.wrongValue}', origin, cell, colors.error, FontWeight.w400);
+        _drawCentered(canvas, '${session.wrongValue}', origin, cell, colors.error, colors.givenWeight);
         continue;
       }
 
@@ -152,8 +155,8 @@ class _BoardPainter extends CustomPainter {
           '$v',
           origin,
           cell,
-          given ? colors.givenInk : colors.playerInk,
-          FontWeight.w400,
+          i == selected ? colors.selectedInk : (given ? colors.givenInk : colors.playerInk),
+          colors.givenWeight,
         );
       } else if (session.notes[i] != 0) {
         final sub = cell / 3;

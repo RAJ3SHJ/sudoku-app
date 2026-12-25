@@ -12,6 +12,7 @@ import 'core/stars.dart';
 import 'core/sudoku_generator.dart' show GeneratedPuzzle;
 import 'services/auth_service.dart';
 import 'services/cloud_sync.dart';
+import 'theme/app_theme.dart';
 
 /// What happened when a game was won.
 class WinOutcome {
@@ -38,7 +39,7 @@ class AppState extends ChangeNotifier {
       : _cloud = auth.available ? (cloud ?? CloudSync()) : null,
         _rng = random ?? Random() {
     progress = store.loadProgress();
-    themeMode = store.loadThemeMode();
+    theme = store.loadTheme();
     savedGame = store.loadSavedGame();
     _authSub = auth.userChanges().listen(_onUserChanged);
   }
@@ -51,7 +52,7 @@ class AppState extends ChangeNotifier {
   PuzzleLibrary? _library;
 
   late Progress progress;
-  late ThemeMode themeMode;
+  late AppThemeChoice theme;
   GameSession? savedGame;
   User? user;
   bool syncing = false;
@@ -128,9 +129,9 @@ class AppState extends ChangeNotifier {
 
   // ---------- Settings ----------
 
-  Future<void> setThemeMode(ThemeMode m) async {
-    themeMode = m;
-    await store.saveThemeMode(m);
+  Future<void> setTheme(AppThemeChoice t) async {
+    theme = t;
+    await store.saveTheme(t);
     notifyListeners();
   }
 
